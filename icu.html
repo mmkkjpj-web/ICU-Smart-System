@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICU Smart System — دليل المشروع</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: #020817;
+    color: white;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  h1 {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #4da6ff, #a78bfa, #00c6ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 28px;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    padding: 9px 18px;
+    border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.5);
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .tab-btn.active {
+    background: rgba(0,120,255,0.2);
+    border-color: rgba(0,120,255,0.5);
+    color: #4da6ff;
+    font-weight: 700;
+  }
+  .tab-btn:hover:not(.active) { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.7); }
+  .view { display: none; animation: fadeIn 0.3s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* MODULES GRID */
+  .module-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .module-card {
+    background: rgba(10,22,44,0.9);
+    border-radius: 14px;
+    padding: 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid rgba(255,255,255,0.06);
+    position: relative;
+    overflow: hidden;
+  }
+  .module-card:hover { transform: translateY(-2px); border-color: rgba(0,120,255,0.3); box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
+  .module-card.selected { border-color: var(--accent); box-shadow: 0 0 20px rgba(0,120,255,0.15); }
+  .module-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--accent); border-radius:14px 14px 0 0; }
+  .card-num { position:absolute; top:14px; left:14px; font-size:9px; font-weight:800; color:var(--accent); letter-spacing:1px; opacity:0.6; }
+  .card-header { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .card-icon { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; background:var(--icon-bg); }
+  .card-title { font-size:14px; font-weight:800; color:white; margin-bottom:2px; }
+  .card-en { font-size:9px; color:var(--accent); font-weight:600; letter-spacing:0.5px; }
+  .card-desc { font-size:11.5px; color:rgba(255,255,255,0.6); line-height:1.7; margin-bottom:12px; }
+  .card-features { display:flex; flex-direction:column; gap:4px; }
+  .feature-item { display:flex; align-items:flex-start; gap:7px; font-size:11px; color:rgba(255,255,255,0.55); line-height:1.5; }
+  .feature-dot { width:5px; height:5px; border-radius:50%; background:var(--accent); margin-top:5px; flex-shrink:0; }
+  .badge { display:inline-flex; align-items:center; gap:4px; font-size:9px; font-weight:700; padding:2px 8px; border-radius:4px; margin-top:10px; border:1px solid transparent; }
+
+  /* DETAIL */
+  .detail-panel { background:rgba(10,22,44,0.95); border:1px solid rgba(0,120,255,0.25); border-radius:16px; padding:24px; margin-bottom:20px; }
+  .detail-header { display:flex; align-items:center; gap:16px; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.08); }
+  .detail-icon-big { width:56px; height:56px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:28px; flex-shrink:0; }
+  .detail-title { font-size:20px; font-weight:800; }
+  .detail-en-sub { font-size:11px; margin-top:2px; font-weight:600; }
+  .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
+  .detail-section { background:rgba(255,255,255,0.025); border-radius:10px; padding:14px; }
+  .section-title { font-size:10px; font-weight:700; letter-spacing:0.6px; margin-bottom:10px; color:rgba(255,255,255,0.4); }
+  .example-box { background:rgba(0,0,0,0.3); border-radius:8px; padding:10px 12px; font-size:11.5px; color:rgba(255,255,255,0.65); line-height:1.7; border-right:3px solid var(--accent, #4da6ff); }
+
+  /* FLOW */
+  .flow-container { background:rgba(5,12,30,0.9); border:1px solid rgba(255,255,255,0.07); border-radius:16px; padding:24px; overflow-x:auto; }
+  .flow-row { display:flex; align-items:center; justify-content:center; gap:0; margin-bottom:16px; flex-wrap:nowrap; min-width:750px; }
+  .flow-node { background:rgba(10,22,44,0.9); border:1px solid var(--nc,rgba(255,255,255,0.1)); border-radius:10px; padding:12px 14px; min-width:120px; text-align:center; flex-shrink:0; }
+  .fn-icon { font-size:20px; margin-bottom:5px; }
+  .fn-label { font-size:11px; font-weight:700; color:var(--nc,white); }
+  .fn-sub { font-size:9px; color:rgba(255,255,255,0.3); margin-top:2px; }
+  .flow-arrow { font-size:18px; color:rgba(255,255,255,0.2); padding:0 8px; flex-shrink:0; }
+  .conn-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:24px; }
+  .conn-card { background:rgba(255,255,255,0.025); border-radius:10px; padding:12px; border:1px solid rgba(255,255,255,0.06); }
+  .conn-from { font-size:10px; font-weight:700; margin-bottom:8px; }
+  .conn-to-item { display:flex; align-items:center; gap:5px; font-size:10px; color:rgba(255,255,255,0.5); padding:3px 0; }
+
+  /* STATS */
+  .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+  .stat-card { background:rgba(10,22,44,0.85); border-radius:12px; padding:16px; text-align:center; border:1px solid rgba(255,255,255,0.07); }
+  .stat-num { font-size:28px; font-weight:800; }
+  .stat-label { font-size:11px; color:rgba(255,255,255,0.4); margin-top:4px; }
+  .tech-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; }
+  .tech-item { background:rgba(255,255,255,0.025); border-radius:9px; padding:12px; border:1px solid rgba(255,255,255,0.05); }
+  .tech-name { font-size:12px; font-weight:700; margin-bottom:4px; }
+  .tech-desc { font-size:10px; color:rgba(255,255,255,0.45); line-height:1.5; }
+  .bar-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .bar-label { font-size:10px; color:rgba(255,255,255,0.5); min-width:160px; text-align:right; }
+  .bar-track { flex:1; height:6px; background:rgba(255,255,255,0.06); border-radius:3px; }
+  .bar-fill { height:100%; border-radius:3px; }
+  .box { background:rgba(10,22,44,0.85); border:1px solid rgba(255,255,255,0.07); border-radius:14px; padding:18px; }
+  .box-title { font-size:10px; font-weight:700; color:rgba(255,255,255,0.35); letter-spacing:0.7px; margin-bottom:14px; }
+</style>
+</head>
+<body>
+
+<h1>🏥 ICU Smart System — دليل الأجزاء</h1>
+<p class="subtitle">نظام ذكي متكامل للعناية المركزة · 13 وحدة رئيسية · 4,943 سطر كود · 8 إصدارات تطوير</p>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showView('modules')">📦 الوحدات الـ 13</button>
+  <button class="tab-btn" onclick="showView('detail')">🔍 التفاصيل</button>
+  <button class="tab-btn" onclick="showView('flow')">🔗 ترابط الأجزاء</button>
+  <button class="tab-btn" onclick="showView('stats')">📊 الإحصائيات</button>
+</div>
+
+<div id="view-modules" class="view active">
+  <div class="module-grid" id="module-grid"></div>
+</div>
+
+<div id="view-detail" class="view">
+  <div id="detail-content">
+    <div style="text-align:center;padding:60px 20px;color:rgba(255,255,255,0.3)">
+      <div style="font-size:40px;margin-bottom:12px">👆</div>
+      <div style="font-size:14px">اضغط على أي وحدة في تبويب "الوحدات الـ 13" لعرض تفاصيلها هنا</div>
+    </div>
+  </div>
+</div>
+
+<div id="view-flow" class="view">
+  <div class="flow-container">
+    <div style="text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,0.35);margin-bottom:20px;letter-spacing:0.5px">مسار تدفق البيانات داخل النظام — من الجهاز للطبيب</div>
+    <div style="overflow-x:auto">
+      <div class="flow-row">
+        <div class="flow-node" style="--nc:#ff6b9d"><div class="fn-icon">🏥</div><div class="fn-label">الأجهزة الطبية</div><div class="fn-sub">Medical Devices</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="--nc:#00c6ff"><div class="fn-icon">📡</div><div class="fn-label">WebSocket</div><div class="fn-sub">800ms stream</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="--nc:#4da6ff"><div class="fn-icon">📊</div><div class="fn-label">لوحة المراقبة</div><div class="fn-sub">Live Dashboard</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="--nc:#ff9500"><div class="fn-icon">🧠</div><div class="fn-label">AI Risk Engine</div><div class="fn-sub">Risk Score 0–100</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="--nc:#ff2d55"><div class="fn-icon">🚨</div><div class="fn-label">التنبيهات</div><div class="fn-sub">Auto Alerts</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node" style="--nc:#7c3aed"><div class="fn-icon">🤖</div><div class="fn-label">ARIA</div><div class="fn-sub">Claude API</div></div>
+      </div>
+    </div>
+
+    <div style="margin-top:28px">
+      <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.3);margin-bottom:14px;letter-spacing:0.5px">روابط الوحدات الرئيسية مع بعضها</div>
+      <div class="conn-grid">
+        <div class="conn-card">
+          <div class="conn-from" style="color:#4da6ff">🖥 لوحة التحكم</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">↔</span> مراقبة الـ Vitals</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">↔</span> نظام التنبيهات</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">↔</span> إدارة الأدوية</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">↔</span> ARIA Chatbot</div>
+        </div>
+        <div class="conn-card">
+          <div class="conn-from" style="color:#ff6b9d">❤️ مراقبة Vitals</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">→</span> AI Risk Engine</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">→</span> نظام التنبيهات</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">→</span> تقارير المريض</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">→</span> بوابة الأسرة</div>
+        </div>
+        <div class="conn-card">
+          <div class="conn-from" style="color:#30d158">💊 الأدوية</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">→</span> تذكيرات الجرعات</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">→</span> فحص التفاعلات</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">→</span> تقارير اليوم</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">→</span> ARIA Chatbot</div>
+        </div>
+        <div class="conn-card">
+          <div class="conn-from" style="color:#7c3aed">🤖 ARIA AI</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">←</span> بيانات كل المرضى</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">←</span> Vitals الحية</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">←</span> التنبيهات</div>
+          <div class="conn-to-item"><span style="color:rgba(255,255,255,0.2)">←</span> المناوبات والأدوية</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:24px;background:rgba(255,255,255,0.025);border-radius:10px;padding:16px">
+      <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.35);margin-bottom:12px;letter-spacing:0.5px">أدوار المستخدمين وصلاحياتهم</div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
+        <div style="background:rgba(77,166,255,0.1);border:1px solid rgba(77,166,255,0.25);border-radius:9px;padding:10px;text-align:center">
+          <div style="font-size:18px;margin-bottom:5px">👨‍⚕️</div>
+          <div style="font-size:11px;font-weight:700;color:#4da6ff">Doctor</div>
+          <div style="font-size:9px;color:rgba(255,255,255,0.35);margin-top:3px">13 وحدة</div>
+        </div>
+        <div style="background:rgba(48,209,88,0.1);border:1px solid rgba(48,209,88,0.25);border-radius:9px;padding:10px;text-align:center">
+          <div style="font-size:18px;margin-bottom:5px">👩‍⚕️</div>
+          <div style="font-size:11px;font-weight:700;color:#30d158">Nurse</div>
+          <div style="font-size:9px;color:rgba(255,255,255,0.35);margin-top:3px">11 وحدة</div>
+        </div>
+        <div style="background:rgba(255,214,10,0.1);border:1px solid rgba(255,214,10,0.25);border-radius:9px;padding:10px;text-align:center">
+          <div style="font-size:18px;margin-bottom:5px">👔</div>
+          <div style="font-size:11px;font-weight:700;color:#ffd60a">Manager</div>
+          <div style="font-size:9px;color:rgba(255,255,255,0.35);margin-top:3px">10 وحدة</div>
+        </div>
+        <div style="background:rgba(255,45,85,0.1);border:1px solid rgba(255,45,85,0.25);border-radius:9px;padding:10px;text-align:center">
+          <div style="font-size:18px;margin-bottom:5px">⚙️</div>
+          <div style="font-size:11px;font-weight:700;color:#ff2d55">Admin</div>
+          <div style="font-size:9px;color:rgba(255,255,255,0.35);margin-top:3px">كل الوحدات</div>
+        </div>
+        <div style="background:rgba(255,149,0,0.1);border:1px solid rgba(255,149,0,0.25);border-radius:9px;padding:10px;text-align:center">
+          <div style="font-size:18px;margin-bottom:5px">👨‍👩‍👧</div>
+          <div style="font-size:11px;font-weight:700;color:#ff9500">Family</div>
+          <div style="font-size:9px;color:rgba(255,255,255,0.35);margin-top:3px">بوابة خاصة</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="view-stats" class="view">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-num" style="color:#4da6ff">13</div><div class="stat-label">وحدة رئيسية</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#30d158">4,943</div><div class="stat-label">سطر كود</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#ff9500">8</div><div class="stat-label">إصدارات تطوير</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#7c3aed">5</div><div class="stat-label">أدوار مستخدمين</div></div>
+  </div>
+
+  <div class="box" style="margin-bottom:16px">
+    <div class="box-title">📏 حجم كل وحدة (تقريبي بالأسطر)</div>
+    <div class="bar-row"><div class="bar-label">🤖 AI Chatbot (ARIA)</div><div class="bar-track"><div class="bar-fill" style="width:85%;background:linear-gradient(90deg,#7c3aed80,#7c3aed)"></div></div><span style="font-size:10px;color:#7c3aed;min-width:40px">~530L</span></div>
+    <div class="bar-row"><div class="bar-label">📡 WebSocket Stream Monitor</div><div class="bar-track"><div class="bar-fill" style="width:78%;background:linear-gradient(90deg,#00c6ff80,#00c6ff)"></div></div><span style="font-size:10px;color:#00c6ff;min-width:40px">~460L</span></div>
+    <div class="bar-row"><div class="bar-label">👥 Staff & Shift Management</div><div class="bar-track"><div class="bar-fill" style="width:72%;background:linear-gradient(90deg,#ffd60a80,#ffd60a)"></div></div><span style="font-size:10px;color:#ffd60a;min-width:40px">~420L</span></div>
+    <div class="bar-row"><div class="bar-label">📋 Patient Reports System</div><div class="bar-track"><div class="bar-fill" style="width:65%;background:linear-gradient(90deg,#4da6ff80,#4da6ff)"></div></div><span style="font-size:10px;color:#4da6ff;min-width:40px">~380L</span></div>
+    <div class="bar-row"><div class="bar-label">👨‍👩‍👧 Family Portal + Communication</div><div class="bar-track"><div class="bar-fill" style="width:62%;background:linear-gradient(90deg,#ff950080,#ff9500)"></div></div><span style="font-size:10px;color:#ff9500;min-width:40px">~360L</span></div>
+    <div class="bar-row"><div class="bar-label">💊 Medication Management</div><div class="bar-track"><div class="bar-fill" style="width:55%;background:linear-gradient(90deg,#30d15880,#30d158)"></div></div><span style="font-size:10px;color:#30d158;min-width:40px">~320L</span></div>
+    <div class="bar-row"><div class="bar-label">📟 Medical Device Monitor</div><div class="bar-track"><div class="bar-fill" style="width:50%;background:linear-gradient(90deg,#bf5af280,#bf5af2)"></div></div><span style="font-size:10px;color:#bf5af2;min-width:40px">~290L</span></div>
+    <div class="bar-row"><div class="bar-label">💳 Financial Billing System</div><div class="bar-track"><div class="bar-fill" style="width:42%;background:linear-gradient(90deg,#ff6b9d80,#ff6b9d)"></div></div><span style="font-size:10px;color:#ff6b9d;min-width:40px">~240L</span></div>
+  </div>
+
+  <div class="tech-grid">
+    <div class="tech-item"><div class="tech-name" style="color:#4da6ff">React + Hooks</div><div class="tech-desc">useState, useEffect, useRef لإدارة الحالة والدورة الحياتية بالكامل</div></div>
+    <div class="tech-item"><div class="tech-name" style="color:#00c6ff">WebSocket Protocol</div><div class="tech-desc">بث البيانات الحية بتأخير أقل من 800ms لكل مريض</div></div>
+    <div class="tech-item"><div class="tech-name" style="color:#7c3aed">Claude Sonnet API</div><div class="tech-desc">المحرك الذكي لـ ARIA — تحليل سريري وقرارات داعمة</div></div>
+    <div class="tech-item"><div class="tech-name" style="color:#30d158">SVG Charts</div><div class="tech-desc">رسوم بيانية مباشرة بدون مكتبات خارجية — ECG + Trends</div></div>
+    <div class="tech-item"><div class="tech-name" style="color:#ff9500">Role-Based Access Control</div><div class="tech-desc">5 أدوار مستخدمين مع صلاحيات مختلفة لكل وحدة</div></div>
+    <div class="tech-item"><div class="tech-name" style="color:#ff6b9d">In-Memory Data Store</div><div class="tech-desc">قاعدة بيانات محاكاة شاملة — 6 مرضى + 12 موظف + 17 دواء</div></div>
+  </div>
+</div>
+
+<script>
+const MODULES = [
+  {
+    id:1, icon:"🖥", title:"لوحة التحكم الرئيسية", en:"ICU DASHBOARD",
+    color:"#4da6ff", iconBg:"rgba(77,166,255,0.15)",
+    desc:"البوابة الأولى التي يراها الطاقم الطبي عند الدخول للنظام. تعرض ملخصاً شاملاً لوضع جميع مرضى العناية المركزة دفعة واحدة.",
+    features:["عرض عدد المرضى الكلي والحالات الحرجة بلمحة واحدة","لوحة AI Risk لكل مريض مع شريط ملون حسب الخطورة","إحصائيات الأدوية المستحقة والتنبيهات النشطة","تذكيرات الجرعات الطارئة في الشريط العلوي","الوصول السريع لملف أي مريض بضغطة واحدة"],
+    example:"عند دخول د. سارة في الصباح، ترى فوراً أن 2 مرضى في حالة حرجة وهناك 4 جرعات مستحقة — كل هذا قبل أن تفتح أي ملف مريض.",
+    connected:["مراقبة Vitals","نظام التنبيهات","الأدوية","ARIA Chatbot"],
+    badge:{label:"Entry Point للنظام",color:"#4da6ff"}
+  },
+  {
+    id:2, icon:"❤️", title:"مراقبة العلامات الحيوية", en:"VITAL SIGNS MONITORING",
+    color:"#ff6b9d", iconBg:"rgba(255,107,157,0.15)",
+    desc:"قلب النظام النابض. يتابع معدل ضربات القلب وضغط الدم والأكسجين ودرجة الحرارة ومعدل التنفس لجميع المرضى في وقت واحد.",
+    features:["رسوم بيانية حية تتحدث كل 3.5 ثانية","ألوان تحذيرية تلقائية: أخضر مستقر / أحمر خطر","مقارنة كل قراءة بالحدود الطبية الآمنة (Thresholds)","تاريخ آخر 20 قراءة لرصد الاتجاه (Trend)","6 تبويبات لكل مريض: Vitals + Labs + Imaging + Meds"],
+    example:"مريض ICU-02 انخفض SpO₂ من 91% إلى 87% — يتحول البادج للأحمر فوراً ويُطلق تنبيهاً مع صوت إنذار.",
+    connected:["WebSocket Engine","AI Risk Score","نظام التنبيهات","ARIA"],
+    badge:{label:"Real-time Live",color:"#ff6b9d"}
+  },
+  {
+    id:3, icon:"📡", title:"بث WebSocket المباشر", en:"WEBSOCKET STREAMING",
+    color:"#00c6ff", iconBg:"rgba(0,198,255,0.15)",
+    desc:"البنية التحتية التقنية التي تنقل بيانات الأجهزة الطبية للنظام بشكل فوري وبدون انقطاع — مثل نبضة متواصلة من كل غرفة في كل لحظة.",
+    features:["WSSimulator تُصدر 6 streams متوازية لكل المرضى","بروتوكول رسائل JSON متوافق مع HL7 FHIR","مؤشر الاتصال + عداد الرسائل + قياس Latency","رسم خطي حي لمستوى التأخير الشبكي","شاشة ECG بموجات QRS / P / T محاكاة حقيقية"],
+    example:"كل 800ms تصل رسالة JSON جديدة من كل مريض تحتوي على جميع القراءات + 120 نقطة ECG + إنذارات Threshold.",
+    connected:["الأجهزة الطبية","Vitals Monitor","AI Engine","قاعدة البيانات"],
+    badge:{label:"< 800ms latency",color:"#00c6ff"}
+  },
+  {
+    id:4, icon:"💊", title:"إدارة الأدوية", en:"MEDICATION MANAGEMENT",
+    color:"#30d158", iconBg:"rgba(48,209,88,0.15)",
+    desc:"نظام دقيق يتابع كل جرعة لكل مريض — من وصفة الطبيب حتى التأكيد بإعطائها، مع تحذيرات الجرعات الفائتة والتفاعلات الدوائية الخطيرة.",
+    features:["17 وصفة دواء موزعة على 6 مرضى مع جداول زمنية","فحص 8 تفاعلات دوائية خطيرة (Warfarin+Aspirin مثلاً)","Timeline بصرية 24 ساعة لكل نقطة جرعة بالألوان","أزرار تأكيد إعطاء الجرعة مع توثيق اسم الممرضة والوقت","تذكيرات آلية كل 10 ثوانٍ للجرعات المستحقة والفائتة"],
+    example:"الممرضة هناء تضغط 'Mark Given' على Heparin للمريض أحمد — يُسجَّل اسمها والوقت فوراً في السجل الطبي.",
+    connected:["لوحة التحكم","تقارير المريض","ARIA Chatbot","تنبيهات الأسرة"],
+    badge:{label:"Drug Interaction Check",color:"#30d158"}
+  },
+  {
+    id:5, icon:"📟", title:"مراقبة الأجهزة الطبية", en:"MEDICAL DEVICE MONITORING",
+    color:"#bf5af2", iconBg:"rgba(191,90,242,0.15)",
+    desc:"يتابع كل جهاز طبي متصل بكل مريض — من أجهزة قياس القلب إلى مجهزات التنفس وأجهزة الديلزة وضخات السوائل الوريدية.",
+    features:["12 نوع جهاز في الكتالوج (Ventilator, Dialysis, ECG...)","25 اتصال نشط موزع على 6 مرضى بقراءات حية","نظام إنذارات للأجهزة مع زر Acknowledge فوري","ربط أجهزة جديدة بأي مريض من قائمة منسدلة","عرض قاعدة البيانات والـ API structure كاملاً"],
+    example:"مريض ICU-03 متصل بـ: Ventilator (FiO₂ 80%) + Pulse Oximeter (SpO₂ 88%) + Syringe Pump (Propofol 20mg/hr).",
+    connected:["Vitals Stream","نظام التنبيهات","قاعدة البيانات"],
+    badge:{label:"12 Device Types",color:"#bf5af2"}
+  },
+  {
+    id:6, icon:"📋", title:"تقارير المريض", en:"PATIENT REPORTS",
+    color:"#ffd60a", iconBg:"rgba(255,214,10,0.15)",
+    desc:"يُنتج تقارير طبية منظمة ومفصّلة في ثلاثة مستويات — كل 6 ساعات للمناوبة، ويومي شامل، وأسبوعي لتقييم التقدم في العلاج.",
+    features:["تقرير 6 ساعات: Vitals + تنبيهات + أدوية + أجهزة","تقرير يومي: هوية المريض + التشخيص + كل الإجراءات","تقرير أسبوعي: تقييم فاعلية العلاج + AI Risk Analysis","توليد تلقائي مجدول: كل 6 ساعات / يومياً / أسبوعياً","سجل التقارير المنتجة بـ Report ID وتوقيع المنشئ"],
+    example:"د. عمر يضغط 'Generate Daily Report' للمريض فاطمة — يظهر تقرير شامل بـ 10 أقسام كاملة خلال ثانية واحدة.",
+    connected:["Vitals","الأدوية","Labs + PACS","الأجهزة الطبية"],
+    badge:{label:"3 Report Types",color:"#ffd60a"}
+  },
+  {
+    id:7, icon:"👨‍👩‍👧", title:"بوابة الأسرة", en:"FAMILY PORTAL",
+    color:"#ff9500", iconBg:"rgba(255,149,0,0.15)",
+    desc:"واجهة مستقلة وآمنة تتيح لأسرة المريض متابعة حالته من المنزل بلغة بسيطة وبدون مصطلحات طبية معقدة.",
+    features:["تسجيل دخول منفصل بكلمة مرور خاصة لكل أسرة","مؤشر الحالة المبسّط: 🟢 مستقر / 🟡 متابعة / 🔴 حرج","Vitals بأيقونات وأرقام مفهومة بدون مصطلحات طبية","إشعارات المواعيد والإجراءات والطوارئ بشكل فوري","قسم الفواتير والتغطية التأمينية بتفصيل كامل"],
+    example:"خالد (ابن المريض أحمد) يفتح التطبيق فيرى: 🟢 Stable · القلب 88 ضربة · الأكسجين 96% — بدون مصطلح طبي واحد.",
+    connected:["إشعارات الطواقم الطبية","Vitals Monitor","نظام الفواتير"],
+    badge:{label:"Privacy Protected",color:"#ff9500"}
+  },
+  {
+    id:8, icon:"📢", title:"التواصل مع الأسرة", en:"FAMILY COMMUNICATION",
+    color:"#ff6b85", iconBg:"rgba(255,107,133,0.15)",
+    desc:"أداة الطواقم الطبية لإرسال إشعارات منظمة وموثّقة لأسر المرضى — من تحديثات الحالة إلى طلبات الحضور وإشعارات الفواتير.",
+    features:["6 أنواع إشعارات: تحديث / حرج / حضور / إجراء / أشعة / فاتورة","قوالب نصية جاهزة لكل نوع لتوفير الوقت","ترتيب الأولوية: Normal / High / Urgent","خيار 'يُلزم حضور الأسرة' يُضاف تلقائياً للرسالة","سجل كامل بجميع الإشعارات المرسلة مع التوقيت والمُرسِل"],
+    example:"الممرضة ترسل 'CT Scan scheduled at 11:30' لأسرة خالد — تصل فوراً كإشعار في بوابة الأسرة بجوار الفاتورة.",
+    connected:["بوابة الأسرة","مراقبة Vitals","نظام التنبيهات"],
+    badge:{label:"Real-time Notify",color:"#ff6b85"}
+  },
+  {
+    id:9, icon:"💳", title:"نظام الفواتير والمالية", en:"FINANCIAL SYSTEM",
+    color:"#4da6ff", iconBg:"rgba(77,166,255,0.15)",
+    desc:"يتيح للأسرة ولإدارة المستشفى متابعة التكاليف الطبية بتفصيل كامل لكل إجراء ودواء وليلة إقامة مع التغطية التأمينية.",
+    features:["فواتير مفصّلة: غرفة + أدوية + إجراءات + تصوير","نسبة تغطية التأمين والمبلغ المتبقي على المريض","حالة كل بند: ✅ Covered / ⏳ Pending","ملخص مالي لجميع مرضى ICU في صفحة واحدة","شريط تقدم مرئي لنسبة التغطية لكل مريض"],
+    example:"مريض ICU-02 — الإجمالي 10,600 ريال · تأمين 90% = 9,540 ريال مغطى · المتبقي 1,060 ريال فقط على الأسرة.",
+    connected:["بوابة الأسرة","بيانات المرضى","التقارير الطبية"],
+    badge:{label:"Insurance Integrated",color:"#4da6ff"}
+  },
+  {
+    id:10, icon:"👥", title:"إدارة الطواقم والمناوبات", en:"STAFF & SHIFT MANAGEMENT",
+    color:"#ffd60a", iconBg:"rgba(255,214,10,0.15)",
+    desc:"ينظم جدول العمل الكامل للأطباء والممرضين والتقنيين — من إنشاء المناوبات حتى تعيين المسؤولين عن كل مريض وتقارير التسليم.",
+    features:["3 مناوبات يومية: صباحية 8-4 / مسائية 4-12 / ليلية 12-8","12 موظف في السجل: 4 أطباء + 4 ممرضات + 3 تقنيين","تعيين طبيب وممرضة مسؤولين مباشرين لكل مريض","تقرير تسليم المناوبة مع ملخص كتابي لكل مريض","إشعارات تلقائية للمناوبات القادمة وطلبات الطوارئ"],
+    example:"د. سارة تنهي المناوبة الصباحية — تملأ التسليم: 'ICU-02: تعديل ضغط التهوية عند 02:00 · تحسن SpO₂ بعدها'.",
+    connected:["بيانات المرضى","لوحة التحكم","تقارير المريض","ARIA"],
+    badge:{label:"3-Shift System",color:"#ffd60a"}
+  },
+  {
+    id:11, icon:"🔬", title:"نتائج المختبر والأشعة والـ EMR", en:"LIS + PACS + EMR",
+    color:"#00c6ff", iconBg:"rgba(0,198,255,0.15)",
+    desc:"ثلاثة أنظمة مستشفيات مدمجة في واجهة واحدة: نتائج تحاليل الدم، صور الأشعة والرنين، والملف الطبي الإلكتروني الشامل.",
+    features:["نتائج 5 أنواع تحاليل: CBC, Blood Gas, Renal, Cardiac, Coag","تمييز القيم الشاذة بالألوان: H أحمر / L أزرق / طبيعي أبيض","عارض أشعة SVG: CT, MRI, X-Ray, Echo, ECG","تقرير الأشعة الكتابي: التشخيص + الملاحظات الطبية","الملف الطبي الكامل: التشخيص + التاريخ + خطة العلاج"],
+    example:"الطبيب يفتح PACS للمريضة ليلى فيرى: MRI Brain — 'Diffuse axonal injury + multiple petechial hemorrhages'.",
+    connected:["بيانات المرضى","تقارير المريض","ARIA","لوحة AI Analysis"],
+    badge:{label:"EMR + PACS + LIS",color:"#00c6ff"}
+  },
+  {
+    id:12, icon:"🚨", title:"نظام التنبيهات التلقائية", en:"ALERT SYSTEM",
+    color:"#ff2d55", iconBg:"rgba(255,45,85,0.15)",
+    desc:"عين ساهرة ترصد أي تدهور في حالة المرضى وتُطلق إنذارات فورية مصنّفة حسب الخطورة — مع توثيق من أقرّها وتاريخ المعالجة.",
+    features:["تُولَّد تلقائياً عند تجاوز AI Risk Score حد الـ 70%","تصنيف عبر WebSocket: Warning (أصفر) / Critical (أحمر)","شارة عداد وامضة في شريط التنقل تستقطب الانتباه","زر Dismiss لإقرار التنبيه مع توثيق اسم الطاقم","سجل تاريخي لآخر 60 تنبيه مع الأسباب والإجراءات"],
+    example:"SpO₂ فاطمة انخفض لـ 87% — ينبثق تنبيه 'CRITICAL' أحمر وامض على بطاقتها في لوحة التحكم والمراقبة وبوابة الأسرة.",
+    connected:["Vitals + WebSocket","AI Risk Engine","بوابة الأسرة","ARIA"],
+    badge:{label:"Auto-triggered",color:"#ff2d55"}
+  },
+  {
+    id:13, icon:"🤖", title:"مساعد ARIA الذكي", en:"AI CLINICAL CHATBOT",
+    color:"#7c3aed", iconBg:"rgba(124,58,237,0.15)",
+    desc:"الروبوت الطبي الذكي المدمج بـ Claude AI — يجيب على الأسئلة السريرية، يحلل البيانات الحية، ويقترح الخطوات التالية للطواقم الطبية.",
+    features:["يعرف حالة جميع المرضى وVitals الحية في اللحظة الراهنة","8 أوامر سريعة: تنبيهات / أدوية / ملخص / تسليم مناوبة...","تحليل الأعراض وتقديم تشخيصات مقترحة بمستوى الخطر","يحوّل البيانات الطبية لرسائل مبسّطة لأسر المرضى","زر عائم بنفسجي في كل صفحات النظام للوصول الفوري"],
+    example:"الطبيب يكتب: 'What should I do for ICU-02?' — ARIA ترد بتحليل Vitals + التنبيهات النشطة + قائمة مرقّمة للإجراءات المقترحة.",
+    connected:["كل وحدات النظام الـ 12","Claude Sonnet API","سجل المحادثات"],
+    badge:{label:"Powered by Claude",color:"#7c3aed"}
+  }
+];
+
+let selectedId = null;
+
+function renderModules() {
+  document.getElementById('module-grid').innerHTML = MODULES.map(m => `
+    <div class="module-card${selectedId===m.id?' selected':''}"
+         style="--accent:${m.color}"
+         onclick="selectModule(${m.id})">
+      <div class="card-num">MODULE ${String(m.id).padStart(2,'0')}</div>
+      <div class="card-header">
+        <div class="card-icon" style="--icon-bg:${m.iconBg}">${m.icon}</div>
+        <div>
+          <div class="card-title">${m.title}</div>
+          <div class="card-en">${m.en}</div>
+        </div>
+      </div>
+      <p class="card-desc">${m.desc}</p>
+      <div class="card-features">
+        ${m.features.slice(0,3).map(f=>`<div class="feature-item"><div class="feature-dot"></div><span>${f}</span></div>`).join('')}
+      </div>
+      <div><span class="badge" style="color:${m.badge.color};background:${m.badge.color}18;border-color:${m.badge.color}30">✦ ${m.badge.label}</span></div>
+    </div>
+  `).join('');
+}
+
+function selectModule(id) {
+  selectedId = id;
+  renderModules();
+  const m = MODULES.find(x=>x.id===id);
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-panel" style="--accent:${m.color}">
+      <div class="detail-header">
+        <div class="detail-icon-big" style="background:${m.iconBg}">${m.icon}</div>
+        <div>
+          <div class="detail-title">${m.title}</div>
+          <div class="detail-en-sub" style="color:${m.color}">${m.en} — الوحدة ${m.id} من 13</div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:rgba(255,255,255,0.7);line-height:1.8;margin-bottom:16px">${m.desc}</p>
+      <div class="detail-grid">
+        <div class="detail-section">
+          <div class="section-title">⚙️ المميزات الكاملة</div>
+          ${m.features.map(f=>`
+            <div class="feature-item" style="margin-bottom:8px">
+              <div class="feature-dot" style="background:${m.color}"></div>
+              <span style="font-size:12px;color:rgba(255,255,255,0.65)">${f}</span>
+            </div>`).join('')}
+        </div>
+        <div class="detail-section">
+          <div class="section-title">🔗 الوحدات المرتبطة بها</div>
+          ${m.connected.map(c=>`
+            <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;color:rgba(255,255,255,0.6)">
+              <span style="color:${m.color};font-size:14px">→</span>${c}
+            </div>`).join('')}
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <div class="section-title">💡 مثال واقعي من الاستخدام اليومي</div>
+        <div class="example-box" style="--accent:${m.color};margin-top:10px">${m.example}</div>
+      </div>
+    </div>`;
+  showView('detail');
+}
+
+function showView(name) {
+  ['modules','detail','flow','stats'].forEach((v,i) => {
+    document.getElementById('view-'+v).classList.toggle('active', v===name);
+    document.querySelectorAll('.tab-btn')[i].classList.toggle('active', v===name);
+  });
+}
+
+renderModules();
+</script>
+</body>
+</html>
